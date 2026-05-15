@@ -135,26 +135,20 @@ B_tree<tkey, tvalue, compare, t>::insert(const tree_data_type& data) {
     ++_size;
 
 
-    // 5. Цикл балансировки (поднимаемся вверх и колем узлы, если они переполнены)
     btree_node* node_to_split = cur;
     while (node_to_split->_keys.size() > maximum_keys_in_node) {
-        // Извлекаем родителя из стека
         path_stack.pop(); 
         
-        // Медиана
-        size_t mid_idx = t - 1; // Индекс центрального элемента
+        size_t mid_idx = t - 1;
         auto mid_key = node_to_split->_keys[mid_idx];
 
-        // Создаем правого соседа
         btree_node* right_node = new btree_node();
 
-        // Переносим правую часть ключей
         right_node->_keys.assign(
             node_to_split->_keys.begin() + mid_idx + 1,
             node_to_split->_keys.end()
         );
 
-        // Переносим правую часть указателей (если они есть)
         if (!node_to_split->_pointers.empty()) {
             right_node->_pointers.assign(
                 node_to_split->_pointers.begin() + mid_idx + 1,
@@ -163,22 +157,18 @@ B_tree<tkey, tvalue, compare, t>::insert(const tree_data_type& data) {
             node_to_split->_pointers.resize(mid_idx + 1);
         }
 
-        // Обрезаем левый узел
         node_to_split->_keys.resize(mid_idx);
 
         if (path_stack.empty()) {
-            // Если кололи корень — дерево растет в высоту
             btree_node* new_root = new btree_node();
             new_root->_keys.push_back(std::move(mid_key));
             new_root->_pointers.push_back(node_to_split);
             new_root->_pointers.push_back(right_node);
             _root = new_root;
-            break; // Корень — финал
+            break; 
         } else {
-            // Вставляем медиану и новый указатель в родителя
             btree_node* parent = path_stack.top().first;
             
-            // Ищем позицию в родителе для mid_key
             auto p_it = std::lower_bound(
                 parent->_keys.begin(), parent->_keys.end(), mid_key,
                 [this](auto const& a, auto const& b) { return compare_pairs(a, b); }
@@ -188,14 +178,10 @@ B_tree<tkey, tvalue, compare, t>::insert(const tree_data_type& data) {
             parent->_keys.insert(p_it, std::move(mid_key));
             parent->_pointers.insert(parent->_pointers.begin() + p_idx + 1, right_node);
 
-            // Теперь проверяем родителя на следующей итерации while
             node_to_split = parent;
         }
     }
 
-    // 6. Финальный штрих: возвращаем итератор.
-    // После всех split-ов структура поменялась, самый надежный способ получить итератор 
-    // с правильным путем (стеком) — это вызвать поиск.
     return { find(data.first), true };
 }
 
